@@ -13,6 +13,12 @@ gamma校正原理：
 　　针对上述情况，提出了一种快速算法，如果能够确知图像的像素取值范围  , 例如  , 0 ～ 255 之间的整数  , 则图像中任何一个像素值只能 是  0  到  255  这  256  个整数中的某一个 ; 在  gamma 值 已知的情况下  ,0 ～ 255  之间的任一整数  , 经过“归一 化、预补偿、反归一化”操作后 , 所对应的结果是唯一的  , 并且也落在  0 ～ 255  这个范围内。
 　　如前例  , 已知  gamma  值为  2. 2 , 像素  A  的原始值是  200 , 就可求得 经  gamma  校正后  A  对应的预补偿值为  228 。基于上述原理  , 我们只需为  0 ～ 255  之间的每个整数执行一次预补偿操作  , 将其对应的预补偿值存入一个预先建立的  gamma  校正查找表 (LUT:Look Up Table) , 就可以使用该表对任何像素值在  0 ～ 255  之 间的图像进行  gamma  校正。
 */
+#include <cmath>
+#include <iostream>
+#include <opencv2/opencv.hpp>
+
+using namespace cv;
+
 Mat gammaTransform(Mat &src, float kFactor){
     unsigned char LUT[256];
     for (int i = 0; i < 256; i++){
@@ -38,19 +44,33 @@ Mat gammaTransform(Mat &src, float kFactor){
     }
     return dst;
 }
-int main()
+int main(int argc, char** argv)
 {
-    Mat src = imread("../tmp.jpg");
-    //取两种不同的gamma值
-    float gamma1 = 3.33f;
-    float gamma2 = 0.33f;
-    float kFactor1 = 1 / gamma1;
-    float kFactor2 = 1 / gamma2;
-    Mat result1 = gammaTransform(src, kFactor1);
-    Mat result2 = gammaTransform(src, kFactor2);
-    imshow("origin", src);
-    imshow("result1", result1);
-    imshow("result2", result2);
-    waitKey(0);
-    return 0;
+    if (argc == 3) {
+        Mat src = imread(argv[1], IMREAD_COLOR);
+        if (src.empty()) {
+            std::cerr << "Could not read " << argv[1] << '\n';
+            return 1;
+        }
+        return imwrite(argv[2], gammaTransform(src, 1.0f / 3.33f)) ? 0 : 1;
+    }
+#ifdef HAVE_OPENCV_HIGHGUI
+    if (argc == 1) {
+        Mat src = imread("../tmp.jpg");
+        //取两种不同的gamma值
+        float gamma1 = 3.33f;
+        float gamma2 = 0.33f;
+        float kFactor1 = 1 / gamma1;
+        float kFactor2 = 1 / gamma2;
+        Mat result1 = gammaTransform(src, kFactor1);
+        Mat result2 = gammaTransform(src, kFactor2);
+        imshow("origin", src);
+        imshow("result1", result1);
+        imshow("result2", result2);
+        waitKey(0);
+        return 0;
+    }
+#endif
+    std::cerr << "Usage: gamma INPUT OUTPUT\n";
+    return 2;
 }

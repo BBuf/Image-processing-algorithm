@@ -97,7 +97,7 @@ Mat CannyEdgeDetection(cv::Mat src, int kSize, double hightThres, double lowThre
     //双阈值确定
     cv::Mat caculateValue = cv::Mat::zeros(row, col, CV_64FC1); //grad变成一维
     resize(grad, caculateValue, Size(1, grad.rows * grad.cols));
-    cv::sort(caculateValue, caculateValue, CV_SORT_EVERY_COLUMN + CV_SORT_ASCENDING);//升序
+    cv::sort(caculateValue, caculateValue, SORT_EVERY_COLUMN + SORT_ASCENDING);//升序
     long long highIndex= row * col * hightThres;
     double highValue = caculateValue.at<double>(highIndex, 0); //最大阈值
     double lowValue = highValue * lowThres;
@@ -163,16 +163,33 @@ Mat CannyEdgeDetection(cv::Mat src, int kSize, double hightThres, double lowThre
     return dst;
 }
 
-int main(){
-    Mat src = imread("../lena.jpg");
-    Mat gray;
-    cvtColor(src, gray, CV_BGR2GRAY);
-    Mat dst = CannyEdgeDetection(gray, 3, 0.8, 0.5);
-    imshow("origin", src);
-    imshow("gray", gray);
-    imshow("result", dst);
-    waitKey(0);
-    imwrite("../result.jpg", gray);
-    imwrite("../result2.jpg", dst);
-    return 0;
+int main(int argc, char** argv){
+    if (argc == 3) {
+        Mat src = imread(argv[1], IMREAD_COLOR);
+        if (src.empty()) {
+            cerr << "Could not read " << argv[1] << '\n';
+            return 1;
+        }
+        Mat gray, edges;
+        cvtColor(src, gray, COLOR_BGR2GRAY);
+        CannyEdgeDetection(gray, 3, 0.8, 0.5).convertTo(edges, CV_8U);
+        return imwrite(argv[2], edges) ? 0 : 1;
+    }
+#ifdef HAVE_OPENCV_HIGHGUI
+    if (argc == 1) {
+        Mat src = imread("../lena.jpg");
+        Mat gray;
+        cvtColor(src, gray, COLOR_BGR2GRAY);
+        Mat dst = CannyEdgeDetection(gray, 3, 0.8, 0.5);
+        imshow("origin", src);
+        imshow("gray", gray);
+        imshow("result", dst);
+        waitKey(0);
+        imwrite("../result.jpg", gray);
+        imwrite("../result2.jpg", dst);
+        return 0;
+    }
+#endif
+    cerr << "Usage: canny INPUT OUTPUT\n";
+    return 2;
 }

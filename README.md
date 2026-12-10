@@ -12,6 +12,20 @@ OpenCV implementations and reading notes on image correction, filtering and feat
 
 The first two rows use the repository's own 400 × 300 [stone image](image/stone.jpg). The PNGs were made by compiling the archived functions with OpenCV 3.4.20. Gamma uses the exponent `1 / 3.33`. Canny receives grayscale input and arguments `3, 0.8, 0.5`. The Harris pair is linked from the original author's walkthrough, which identifies its input and output.
 
+## Reproduce the first two images
+
+From the repository root, with CMake, a C++ compiler and OpenCV development libraries installed:
+
+```sh
+cmake -S examples/gallery -B build
+cmake --build build --parallel
+./build/gamma image/stone.jpg build/gamma.png
+./build/canny image/stone.jpg build/canny.png
+ctest --test-dir build --output-on-failure
+```
+
+The binaries accept an input and output path and run without a display. CTest reads both PNGs back and compares their dimensions, type and every channel value against the gallery.
+
 ## Browse the implementations
 
 [Correction](Correction%20algorithm/) · [Feature extraction](Feature%20Extraction/) · [Filtering](Image%20Filtering/) · [Interpolation](Image%20Interpolation/) · [Color spaces](Color%20Space%20Conversion/) · [Algorithm optimization](Algorithm%20optimization/) · [Photo effects](PhotoShop%20Algorithm/)

@@ -1,0 +1,16 @@
+name: Reproduce the OpenCV gallery
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gallery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libopencv-dev
+      - run: cmake -S examples/gallery -B build && cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
