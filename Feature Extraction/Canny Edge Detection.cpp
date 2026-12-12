@@ -1,4 +1,6 @@
 #include "opencv2/opencv.hpp"
+#include "canny_steps.hpp"
+#include <string>
 #include "opencv2/imgproc/imgproc.hpp"
 #include "iostream"
 #include "algorithm"
@@ -164,16 +166,22 @@ Mat CannyEdgeDetection(cv::Mat src, int kSize, double hightThres, double lowThre
 }
 
 int main(int argc, char** argv){
-    if (argc == 3) {
-        Mat src = imread(argv[1], IMREAD_COLOR);
+    const bool corrected = argc == 4 && string(argv[1]) == "--corrected";
+    if (argc == 3 || corrected) {
+        Mat src = imread(argv[argc - 2], IMREAD_COLOR);
         if (src.empty()) {
-            cerr << "Could not read " << argv[1] << '\n';
+            cerr << "Could not read " << argv[argc - 2] << '\n';
             return 1;
         }
         Mat gray, edges;
         cvtColor(src, gray, COLOR_BGR2GRAY);
-        CannyEdgeDetection(gray, 3, 0.8, 0.5).convertTo(edges, CV_8U);
-        return imwrite(argv[2], edges) ? 0 : 1;
+        if (corrected) {
+            edges = canny_steps::detect(gray);
+        } else {
+            CannyEdgeDetection(gray, 3, 0.8, 0.5).convertTo(edges, CV_8U);
+        }
+        cout << "Edge pixels: " << countNonZero(edges) << '\n';
+        return imwrite(argv[argc - 1], edges) ? 0 : 1;
     }
 #ifdef HAVE_OPENCV_HIGHGUI
     if (argc == 1) {
@@ -190,6 +198,6 @@ int main(int argc, char** argv){
         return 0;
     }
 #endif
-    cerr << "Usage: canny INPUT OUTPUT\n";
+    cerr << "Usage: canny [--corrected] INPUT OUTPUT\n";
     return 2;
 }

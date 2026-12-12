@@ -26,6 +26,27 @@ ctest --test-dir build --output-on-failure
 
 The binaries accept an input and output path and run without a display. CTest reads both PNGs back and compares their dimensions, type and every channel value against the gallery.
 
+## Where the Canny implementations differ
+
+The original program remains the default so its published output can still be reproduced. Run the second path with the same input after building the examples above.
+
+```sh
+./build/canny --corrected image/stone.jpg build/corrected.png
+```
+
+| Archived path | Corrected teaching example |
+| --- | --- |
+| ![Archived Canny edges](docs/gallery/canny.png) | ![Edges after directional suppression and propagation](docs/gallery/canny-corrected.png) |
+| 36,053 edge pixels | 21,503 edge pixels |
+
+These counts come from OpenCV 3.4.20 on the 400 × 300 stone image. The two paths use different threshold populations. The counts describe their outputs and give no accuracy ranking without labeled edges.
+
+- **Direction.** The [archived loop](Feature%20Extraction/Canny%20Edge%20Detection.cpp) evaluates chained comparisons such as `0 <= angle <= PI/4` left to right in C++. That compares a boolean with an angle. The [corrected example](Feature%20Extraction/canny_steps.hpp) compares the absolute Sobel components using the tangent of 22.5°, and uses the sign of their product to choose between the two diagonals. It reads both neighbors from an immutable magnitude image.
+- **Thresholds.** Resizing a 2D gradient image into a single column resamples the image. The corrected path gathers each positive peak once, selects the value at zero-based rank `floor(0.8 × (count − 1))`, and uses half that value as the low threshold. A flat image has no positive peaks and produces an empty edge map.
+- **Hysteresis.** A queue grows each strong edge through eight-connected weak peaks. In the [synthetic test](examples/gallery/check_canny.cpp), a strong pixel reaches four weak pixels along a diagonal. A separate weak peak remains off. The tests also check horizontal and vertical steps, tied magnitudes and both diagonal directions.
+
+The corrected example uses a centered 3 × 3 Gaussian, four direction bins and a one-pixel output border. [OpenCV’s Canny walkthrough](https://docs.opencv.org/4.x/da/d22/tutorial_py_canny.html) describes the stages.
+
 ## Browse the implementations
 
 [Correction](Correction%20algorithm/) · [Feature extraction](Feature%20Extraction/) · [Filtering](Image%20Filtering/) · [Interpolation](Image%20Interpolation/) · [Color spaces](Color%20Space%20Conversion/) · [Algorithm optimization](Algorithm%20optimization/) · [Photo effects](PhotoShop%20Algorithm/)
